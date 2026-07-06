@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ticker — Meeting Cost</title>
+<meta name="description" content="Ticker shows the real dollar cost of every meeting as it happens, with a live running counter that ticks up in real time.">
+<style>
+  :root{
+    --backdrop:#0B252A;
+    --surface:#123338;
+    --surface-raised:#19464D;
+    --ink:#F2F6F5;
+    --ink-faded:rgba(242,246,245,.58);
+    --rule:rgba(255,255,255,.10);
+    --coral:#FA5F66;
+    --coral-bright:#FF7B80;
+    --mint:#6BE0BD;
+    --warning:#F1AD51;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--backdrop); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.5; overflow-x:hidden;
+  }
+  a{ color:var(--coral); }
+  svg{ display:block; }
+
+  header.site{
+    border-bottom:1px solid var(--rule);
+    position:sticky; top:0; background:rgba(11,37,42,.85);
+    backdrop-filter:saturate(180%) blur(10px); z-index:20;
+  }
+  .site-inner{
+    max-width:1040px; margin:0 auto; padding:18px 24px;
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .brand{ font-weight:800; font-size:17px; color:var(--ink); text-decoration:none; display:flex; align-items:center; gap:10px;}
+  header nav a{ color:var(--ink-faded); text-decoration:none; font-size:14px; margin-left:22px; }
+  header nav a:hover{ color:var(--ink); }
+
+  .wrap{ max-width:1040px; margin:0 auto; padding:0 24px; }
+
+  .hero{
+    padding:96px 0 72px; display:grid; grid-template-columns:1.05fr 0.95fr;
+    gap:56px; align-items:center;
+  }
+  .hero h1{ font-size:47px; line-height:1.08; letter-spacing:-0.02em; margin:0 0 18px; font-weight:800; }
+  .hero h1 .accent{ color:var(--coral); }
+  .hero p.tagline{ font-size:19px; color:var(--ink-faded); max-width:46ch; margin:0 0 30px; }
+  .cta-row{ display:flex; gap:14px; flex-wrap:wrap; align-items:center; }
+  .btn{
+    display:inline-block; padding:14px 26px; border-radius:14px;
+    background:var(--coral); color:#2A0708; text-decoration:none;
+    font-size:15px; font-weight:700; box-shadow:0 8px 24px -8px rgba(250,95,102,.5);
+    transition:transform .15s ease;
+  }
+  .btn:hover{ transform:translateY(-2px); }
+  .btn.secondary{ background:transparent; color:var(--ink); border:1px solid var(--rule); box-shadow:none; }
+  .pro-note{ font-size:13px; color:var(--ink-faded); margin-top:14px; }
+
+  .phone-stage{ position:relative; display:flex; justify-content:center; }
+  .phone{
+    width:100%; max-width:290px; margin:0 auto; background:var(--surface);
+    border:1px solid var(--rule); border-radius:40px; padding:20px 18px 24px;
+    box-shadow:0 40px 80px -24px rgba(0,0,0,.55); position:relative; z-index:2;
+    text-align:center;
+  }
+  .phone-notch{ width:70px; height:6px; background:rgba(255,255,255,.14); border-radius:4px; margin:0 auto 24px; }
+  .live-label{ font-size:13px; color:var(--ink-faded); margin-bottom:10px; }
+  .live-cost{ font-size:44px; font-weight:800; color:var(--coral-bright); font-variant-numeric:tabular-nums; margin-bottom:8px; }
+  .live-sub{ font-size:12.5px; color:var(--mint); margin-bottom:24px; }
+  .stop-btn{ background:var(--coral); color:#2A0708; border-radius:14px; padding:12px; font-weight:700; font-size:14px; }
+
+  .glow-halo{
+    position:absolute; top:50%; left:50%; width:420px; height:420px; transform:translate(-50%,-50%);
+    background:radial-gradient(circle, rgba(250,95,102,.20) 0%, rgba(250,95,102,0) 65%);
+    z-index:1; animation:tick 2.4s ease-in-out infinite;
+  }
+  @keyframes tick{
+    0%,100%{ transform:translate(-50%,-50%) scale(1); }
+    50%{ transform:translate(-50%,-50%) scale(1.06); }
+  }
+
+  section.features{ padding:64px 0; border-top:1px solid var(--rule); }
+  .section-eyebrow{ color:var(--coral); font-weight:700; font-size:13px; letter-spacing:.08em; text-transform:uppercase; margin-bottom:10px; }
+  .section-title{ font-size:32px; font-weight:800; letter-spacing:-0.01em; margin:0 0 42px; max-width:24ch; }
+  .feature-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:28px; }
+  .feature-card{ background:var(--surface); border:1px solid var(--rule); border-radius:18px; padding:26px 24px; transition:transform .2s ease, border-color .2s ease; }
+  .feature-card:hover{ transform:translateY(-4px); border-color:rgba(250,95,102,.35); }
+  .feature-icon{ width:44px; height:44px; border-radius:12px; background:rgba(250,95,102,.14); display:flex; align-items:center; justify-content:center; margin-bottom:16px; }
+  .feature-card h3{ font-size:17px; margin:0 0 8px; }
+  .feature-card p{ font-size:14.5px; color:var(--ink-faded); margin:0; }
+
+  section.how{ padding:64px 0; border-top:1px solid var(--rule); }
+  .steps{ display:grid; grid-template-columns:repeat(3,1fr); gap:28px; }
+  .step .num{ display:inline-flex; align-items:center; justify-content:center; width:36px; height:36px; border-radius:50%; background:var(--coral); color:#2A0708; font-weight:800; font-size:15px; margin-bottom:16px; }
+  .step h3{ font-size:16px; margin:0 0 6px; }
+  .step p{ font-size:14px; color:var(--ink-faded); margin:0; }
+
+  section.pro{
+    padding:72px 0; margin:32px 0; border-radius:28px;
+    background:linear-gradient(135deg, rgba(250,95,102,.10), rgba(107,224,189,.06));
+    border:1px solid rgba(250,95,102,.20); text-align:center;
+  }
+  section.pro h2{ font-size:30px; margin:0 0 14px; }
+  section.pro p{ color:var(--ink-faded); max-width:44ch; margin:0 auto 28px; }
+
+  footer.site{ border-top:1px solid var(--rule); padding:40px 0 60px; }
+  .footer-inner{ display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; }
+  .footer-links a{ color:var(--ink-faded); text-decoration:none; font-size:13.5px; margin-left:20px; }
+  .footer-links a:hover{ color:var(--ink); }
+  .copyright{ font-size:13px; color:var(--ink-faded); }
+
+  @media (max-width:860px){
+    .hero{ grid-template-columns:1fr; padding:56px 0 40px; text-align:left; }
+    .hero h1{ font-size:34px; }
+    .feature-grid, .steps{ grid-template-columns:1fr; }
+    .phone-stage{ margin-top:24px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site">
+  <div class="site-inner">
+    <a class="brand" href="index.html">
+      <svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="none" stroke="#FA5F66" stroke-width="2"/><path d="M10 5v5l3 2" fill="none" stroke="#FA5F66" stroke-width="2" stroke-linecap="round"/></svg>
+      Ticker
+    </a>
+    <nav>
+      <a href="terms.html">Terms</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="support.html">Support</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <div class="section-eyebrow">Meeting Cost Calculator</div>
+      <h1>Watch the cost <span class="accent">tick up</span> in real time.</h1>
+      <p class="tagline">Set the attendee count and average hourly rate, hit start, and Ticker shows a live running dollar total for the whole room &mdash; so everyone can see exactly what the meeting is costing, second by second.</p>
+      <div class="cta-row">
+        <a class="btn" href="#">Get Ticker on the App Store</a>
+        <a class="btn secondary" href="#features">See how it works</a>
+      </div>
+      <p class="pro-note">Free for up to 3 saved meetings. Ticker Pro unlocks unlimited meetings &mdash; one-time purchase, $2.99.</p>
+    </div>
+    <div class="phone-stage">
+      <div class="glow-halo"></div>
+      <div class="phone">
+        <div class="phone-notch"></div>
+        <div class="live-label">Exec Sync</div>
+        <div class="live-cost">$47.32</div>
+        <div class="live-sub">6 people burning $220/min</div>
+        <div class="stop-btn">Stop Ticking</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="features" id="features">
+    <div class="section-eyebrow">Why Ticker</div>
+    <h2 class="section-title">Make the cost of a meeting impossible to ignore.</h2>
+    <div class="feature-grid">
+      <div class="feature-card">
+        <div class="feature-icon"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M10 2v16M14 6H8.5a2.5 2.5 0 000 5H11a2.5 2.5 0 010 5H6" fill="none" stroke="#FA5F66" stroke-width="2" stroke-linecap="round"/></svg></div>
+        <h3>Live running total</h3>
+        <p>A real-time dollar counter rolls upward the moment you start a meeting, calculated from attendee count and average hourly rate.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon"><svg width="20" height="20" viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="12" rx="2" fill="none" stroke="#FA5F66" stroke-width="2"/><path d="M3 8h14" stroke="#FA5F66" stroke-width="2"/></svg></div>
+        <h3>Saved meeting presets</h3>
+        <p>Save your recurring meetings as one-tap presets, so starting the clock on a standup or sync takes a single tap.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M4 16V9M10 16V4M16 16v-6" stroke="#FA5F66" stroke-width="2" stroke-linecap="round"/></svg></div>
+        <h3>Meeting history</h3>
+        <p>Review your recent meetings and total spend over time, so you know exactly where your team's hours are going.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="how">
+    <div class="section-eyebrow">How it works</div>
+    <h2 class="section-title">Set it up once, watch it tick every time.</h2>
+    <div class="steps">
+      <div class="step">
+        <div class="num">1</div>
+        <h3>Set the room</h3>
+        <p>Enter the attendee count and average hourly rate, or pick a saved preset.</p>
+      </div>
+      <div class="step">
+        <div class="num">2</div>
+        <h3>Start the clock</h3>
+        <p>Ticker shows a live dollar total that climbs continuously while the meeting runs.</p>
+      </div>
+      <div class="step">
+        <div class="num">3</div>
+        <h3>Stop and reflect</h3>
+        <p>End the meeting to log the final cost and duration to your history.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="pro">
+    <h2>Ticker Pro</h2>
+    <p>Unlimited saved meeting presets for teams that run standups, syncs, and reviews all day. A single $2.99 purchase, unlocked forever.</p>
+    <a class="btn" href="#">Get Ticker</a>
+  </section>
+</main>
+
+<footer class="site">
+  <div class="wrap footer-inner">
+    <div class="copyright">&copy; 2026 Shimon Deitel. All rights reserved.</div>
+    <div class="footer-links">
+      <a href="terms.html">Terms of Use</a>
+      <a href="privacy.html">Privacy Policy</a>
+      <a href="support.html">Support</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
